@@ -1,2 +1,4 @@
 .Rproj.user
 .csv
+/Eigen
+/tests/testthat/data

@@ -111,7 +111,7 @@ OLSResult solve_ols(const Eigen::MatrixXd& X, const Eigen::VectorXd& y) {
 
 std::pair<double, double> predict_ols(const Eigen::MatrixXd& X_test, const Eigen::VectorXd& y_test, 
                                       const Eigen::VectorXd& beta, const std::vector<int>& indices) {
-    if (X_test.rows() == 0) return {NA_REAL, NA_REAL}; 
+    if (X_test.rows() == 0) return std::pair<double, double>(std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::quiet_NaN()); 
 
     int n = X_test.rows();
     int r = indices.size();

@@ -10,7 +10,7 @@ test_that("Random Sanity Check Test", {
   p <- ncol(X)
 
   start <- Sys.time()
-  res <- CLASS2(X, y, nSample = 500, nTimes = 30, k = 5000)
+  res <- CLASS3(X, y, nSample = 1000, nTimes = 20, k = 5000, early_exit = TRUE)
   end <- Sys.time()
 
   expect_true(length(res$feature_counts) == p)
@@ -19,19 +19,13 @@ test_that("Random Sanity Check Test", {
   cat("\nTime taken:", end - start, "\n")
   cat("R2:", res$r_squared, "\n", "MSE:", res$mse, "\n")
 
-  data_test <- read.csv("power_test.csv")
-  y_test <- as.numeric(data_test[[target_col]])
+  # Add them to a results file
+  results_df <- data.frame(Early=res$exited, Time_Taken = end - start, R2 = res$r_squared, MSE = res$mse)
+  write.table(results_df,
+            file = "results_v3.csv",
+            append = TRUE,
+            sep = ",",
+            row.names = FALSE,
+            col.names = !file.exists("results_v3.csv"))
 
-  X_test_unpadded <- as.matrix(data_test[, !names(data_test) %in% target_col])
-  X_test = cbind(1, X_test_unpadded)
-
-  beta_calc = res$beta
-
-  y_pred_test = X_test %*% beta_calc
-  residual = y_test - y_pred_test
-  mse <- mean(residual^2)
-  r_squared = 1 - sum(residual^2)/sum((y_test - mean(y_test))^2)
-
-  cat("\n Test MSE:", mse, "\n")
-  cat("\n Test R^2:", r_squared, "\n")
 })

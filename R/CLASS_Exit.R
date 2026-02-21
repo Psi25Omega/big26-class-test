@@ -21,7 +21,7 @@
 #' \itemize{
 #' }
 #' @export
-CLASS2 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1, nTimes = -1, k = -1) {
+CLASS2 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1, nTimes = -1, k = -1, early_exit=FALSE, threshold=1) {
   if (nSample == -1) {
     stop("Check input CLASS(..., nSample = (pos int), ...")
   }
@@ -60,6 +60,7 @@ CLASS2 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
   use_lambda_min <- full_data_lasso$lambda.min
 
   freq_count <- rep(0, p)
+  prev_iter_selects <- rep(0, p)
 
   cat("\n")
   for(i in 1:nTimes) {
@@ -67,6 +68,19 @@ CLASS2 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
 
     fit <- glmnet::glmnet(x = data_sub$X_subsampled, y = data_sub$y_subsampled, alpha = 1)
     coefs <- coef(fit, s = use_lambda_min)[-1]
+
+    # criterion
+    current_iter_selects = as.numeric(coefs != 0)
+    select_detla <- current_iter_selects - prev_iter_selects
+
+    s <- sum(select_detla*select_detla)
+    if (i/nTimes + s/p > threshold && early_exit)
+    {
+      break
+      cat("Exited at iteration ", i)
+    }
+
+    prev_iter_selects <- current_iter_selects
 
     freq_count <- freq_count + as.numeric(coefs != 0)
     if(i %% 10 == 0) cat(".")
