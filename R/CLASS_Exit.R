@@ -56,9 +56,6 @@ CLASS2 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
     stop("nSample cannot be larger than number of rows in X")
   }
   
-  full_data_lasso <- glmnet::cv.glmnet(x = X, y = y, alpha = 1)
-  use_lambda_min <- full_data_lasso$lambda.min
-
   freq_count <- rep(0, p)
   prev_iter_selects <- rep(0, p)
 
@@ -66,8 +63,8 @@ CLASS2 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
   for(i in 1:nTimes) {
     data_sub <- fast_subsample(X, y, as.integer(nSample))
 
-    fit <- glmnet::glmnet(x = data_sub$X_subsampled, y = data_sub$y_subsampled, alpha = 1)
-    coefs <- coef(fit, s = use_lambda_min)[-1]
+    fit <- glmnet::cv.glmnet(x = data_sub$X_subsampled, y = data_sub$y_subsampled, alpha = 1)
+    coefs <- coef(fit, s = "lambda.min")[-1]
 
     # criterion
     current_iter_selects = as.numeric(coefs != 0)

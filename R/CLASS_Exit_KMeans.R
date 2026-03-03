@@ -1,6 +1,6 @@
 #' CLASS
 #'
-#' Runs the CLASS algorithm on given dataset.
+#' Runs the CLEAR algorithm on given dataset.
 #'
 #' @param X Numeric matrix of predictors (without intercept*).
 #' @param y Numeric vector of response variable.
@@ -9,6 +9,9 @@
 #' @param nSample Integer; sample size of the uniform subsample done in CLASS.
 #' @param nTimes Integer; number of times/iterations of LASSO in CLASS.
 #' @param k Integer; number of rows in the subselection using IBOSS.
+#' @param early_exit Logical; whether to exit early if kmeans points converge before ntimes iterations.
+#' @param th_1 Numeric; threshold for convergence of kmeans points (distance square).
+#' @param th_2 Numeric; threshold for minimum fraction of iterations before allowing early exit (i/nTimes > th_2).
 #'
 #'
 #' @useDynLib class, .registration = TRUE
@@ -21,7 +24,7 @@
 #' \itemize{
 #' }
 #' @export
-CLASS3 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1, nTimes = -1, k = -1, early_exit=FALSE, threshold=1e-2) {
+CLEAR <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1, nTimes = -1, k = -1, early_exit=FALSE, th_1=1e-2, th_2=1/3) {
   if (nSample == -1) {
     stop("Check input CLASS(..., nSample = (pos int), ...")
   }
@@ -56,18 +59,15 @@ CLASS3 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
     stop("nSample cannot be larger than number of rows in X")
   }
   
-  full_data_lasso <- glmnet::cv.glmnet(x = X, y = y, alpha = 1)
-  use_lambda_min <- full_data_lasso$lambda.min
-
   freq_count = rep(0, p)
-  exited = FALSE
+  exit_iter = NA
 
   cat("\n")
   for(i in 1:nTimes) {
     data_sub <- fast_subsample(X, y, as.integer(nSample))
 
-    fit <- glmnet::glmnet(x = data_sub$X_subsampled, y = data_sub$y_subsampled, alpha = 1)
-    coefs <- coef(fit, s = use_lambda_min)[-1]
+    fit <- glmnet::cv.glmnet(x = data_sub$X_subsampled, y = data_sub$y_subsampled, alpha = 1)
+    coefs <- coef(fit, s = "lambda.min")[-1]
 
     freq_count <- freq_count + as.numeric(coefs != 0)
     if(i %% 10 == 0) cat(".")
@@ -92,9 +92,9 @@ CLASS3 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
     kmeans_pts[2] = mean(freq_count[cluster2])
     
     # Check if new pts are v close to old points
-    if (sum((kmeans_pts - old_pts)^2) < threshold && early_exit && i/nTimes > 0.33)
+    if (sum((kmeans_pts - old_pts)^2) < th_1 && early_exit && i/nTimes > th_2)
     {
-      exited = i
+      exit_iter = i
       break
       cat("Exited at iteration ", i)
     }
@@ -138,6 +138,7 @@ CLASS3 <- function(X = NULL, y = NULL, csv = NULL, header = FALSE, nSample = -1,
     selected_indices = active_vars + 1,
     feature_counts = freq_count,
     mse = mse,
-    r_squared = r_squared
+    r_squared = r_squared,
+    exited_iter = exit_iter,
   )))
 }

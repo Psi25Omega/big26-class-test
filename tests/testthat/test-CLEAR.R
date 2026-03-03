@@ -10,7 +10,7 @@ test_that("Random Sanity Check Test", {
   p <- ncol(X)
 
   start <- Sys.time()
-  res <- CLASS3(X, y, nSample = 8192, nTimes = 20, k = 32768, early_exit = TRUE, threshold=1e-2)
+  res <- CLEAR(X, y, nSample = 8192, nTimes = 20, k = 32768, early_exit = TRUE, th_1=1e-2, th_2=1/3)
   end <- Sys.time()
 
   expect_true(length(res$feature_counts) == p)
